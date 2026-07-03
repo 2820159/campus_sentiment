@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}预警详情 - 校园舆情监测平台{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+    <a href="{{ url_for('alerts.index') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> 返回预警列表
+    </a>
+</div>
+
+<div class="row">
+    <div class="col-md-5">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">预警信息</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr>
+                        <th>触发关键词</th>
+                        <td><strong>{{ alert.keyword }}</strong></td>
+                    </tr>
+                    <tr>
+                        <th>预警级别</th>
+                        <td>
+                            {% if alert.level == 'danger' %}
+                            <span class="badge bg-danger fs-6">高危</span>
+                            {% elif alert.level == 'warning' %}
+                            <span class="badge bg-warning text-dark fs-6">警告</span>
+                            {% else %}
+                            <span class="badge bg-info fs-6">提示</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>预警时间</th>
+                        <td>{{ alert.alert_time.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                    </tr>
+                    <tr>
+                        <th>当前状态</th>
+                        <td>
+                            {% if alert.status == 'pending' %}
+                            <span class="badge bg-warning">待处理</span>
+                            {% elif alert.status == 'handling' %}
+                            <span class="badge bg-primary">处理中</span>
+                            {% else %}
+                            <span class="badge bg-success">已解决</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% if alert.handle_time %}
+                    <tr>
+                        <th>处理时间</th>
+                        <td>{{ alert.handle_time.strftime('%Y-%m-%d %H:%M') }}</td>
+                    </tr>
+                    {% endif %}
+                    {% if alert.handle_note %}
+                    <tr>
+                        <th>处理备注</th>
+                        <td>{{ alert.handle_note }}</td>
+                    </tr>
+                    {% endif %}
+                </table>
+            </div>
+        </div>
+
+        {% if current_user.is_analyst %}
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">处理操作</h5>
+            </div>
+            <div class="card-body">
+                {% if alert.status == 'pending' %}
+                <form method="POST" action="{{ url_for('alerts.handle', alert_id=alert.id) }}" class="mb-2">
+                    <input type="hidden" name="action" value="start">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-play-circle"></i> 开始处理
+                    </button>
+                </form>
+                {% endif %}
+                {% if alert.status == 'handling' %}
+                <form method="POST" action="{{ url_for('alerts.handle', alert_id=alert.id) }}">
+                    <input type="hidden" name="action" value="resolve">
+                    <div class="mb-3">
+                        <label class="form-label">处理备注</label>
+                        <textarea name="handle_note" class="form-control" rows="3" placeholder="请填写处理说明..."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-success w-100">
+                        <i class="bi bi-check-circle"></i> 标记已解决
+                    </button>
+                </form>
+                {% endif %}
+                {% if alert.status == 'resolved' %}
+                <form method="POST" action="{{ url_for('alerts.handle', alert_id=alert.id) }}">
+                    <input type="hidden" name="action" value="reopen">
+                    <button type="submit" class="btn btn-warning w-100">
+                        <i class="bi bi-arrow-counterclockwise"></i> 重新打开
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="col-md-7">
+        {% if post %}
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">关联舆情内容</h5>
+            </div>
+            <div class="card-body">
+                <h5>{{ post.title }}</h5>
+                <p class="text-muted">
+                    <i class="bi bi-person"></i> {{ post.author or '匿名' }}
+                    <i class="bi bi-globe ms-2"></i> {{ post.source }}
+                    <i class="bi bi-clock ms-2"></i> {{ post.publish_time.strftime('%Y-%m-%d %H:%M') }}
+                </p>
+                <hr>
+                <div style="white-space: pre-wrap; line-height: 1.8;">
+                    {{ post.content }}
+                </div>
+                <hr>
+                <div class="d-flex justify-content-between align-items-center">
+                    <div class="text-muted">
+                        <i class="bi bi-heart"></i> {{ post.likes }}
+                        <i class="bi bi-chat ms-2"></i> {{ post.comments }}
+                        <i class="bi bi-share ms-2"></i> {{ post.shares }}
+                    </div>
+                    <a href="{{ url_for('posts.detail', post_id=post.id) }}" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-box-arrow-up-right"></i> 查看完整详情
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="card">
+            <div class="card-body text-center text-muted py-5">
+                <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                关联舆情数据已被删除
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

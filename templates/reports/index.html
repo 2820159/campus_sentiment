@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}分析报告 - 校园舆情监测平台{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h3><i class="bi bi-journal-text"></i> 分析报告</h3>
+    {% if current_user.is_analyst %}
+    <div class="dropdown">
+        <button class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown">
+            <i class="bi bi-plus-circle"></i> 生成报告
+        </button>
+        <ul class="dropdown-menu">
+            <li>
+                <form method="POST" action="{{ url_for('reports.generate') }}">
+                    <input type="hidden" name="report_type" value="daily">
+                    <button type="submit" class="dropdown-item">生成日报</button>
+                </form>
+            </li>
+            <li>
+                <form method="POST" action="{{ url_for('reports.generate') }}">
+                    <input type="hidden" name="report_type" value="weekly">
+                    <button type="submit" class="dropdown-item">生成周报</button>
+                </form>
+            </li>
+            <li>
+                <form method="POST" action="{{ url_for('reports.generate') }}">
+                    <input type="hidden" name="report_type" value="monthly">
+                    <button type="submit" class="dropdown-item">生成月报</button>
+                </form>
+            </li>
+        </ul>
+    </div>
+    {% endif %}
+</div>
+
+<!-- 筛选 -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label">报告类型</label>
+                <select name="report_type" class="form-select" onchange="this.form.submit()">
+                    <option value="">全部</option>
+                    <option value="daily" {% if current_type == 'daily' %}selected{% endif %}>日报</option>
+                    <option value="weekly" {% if current_type == 'weekly' %}selected{% endif %}>周报</option>
+                    <option value="monthly" {% if current_type == 'monthly' %}selected{% endif %}>月报</option>
+                    <option value="event" {% if current_type == 'event' %}selected{% endif %}>事件报告</option>
+                </select>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 报告列表 -->
+<div class="row">
+    {% for report in reports %}
+    <div class="col-md-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between">
+                <span class="badge bg-primary">{{ report.get_type_label() }}</span>
+                <small class="text-muted">{{ report.created_at.strftime('%Y-%m-%d %H:%M') }}</small>
+            </div>
+            <div class="card-body">
+                <h5 class="card-title">{{ report.title }}</h5>
+                <p class="card-text text-muted">{{ report.summary or '暂无摘要' }}</p>
+                <div class="d-flex justify-content-between text-muted small">
+                    <span><i class="bi bi-file-text"></i> {{ report.total_posts }} 条数据</span>
+                    <span class="text-success">正面 {{ report.positive_rate }}%</span>
+                    <span class="text-danger">负面 {{ report.negative_rate }}%</span>
+                    <span class="text-warning">中性 {{ report.neutral_rate }}%</span>
+                </div>
+            </div>
+            <div class="card-footer d-flex justify-content-between">
+                <small class="text-muted">{{ report.start_date }} ~ {{ report.end_date }}</small>
+                <div>
+                    <a href="{{ url_for('reports.detail', report_id=report.id) }}" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-eye"></i> 查看
+                    </a>
+                    {% if current_user.is_analyst %}
+                    <form method="POST" action="{{ url_for('reports.delete', report_id=report.id) }}" class="d-inline"
+                          onsubmit="return confirm('确定要删除该报告吗？')">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body text-center text-muted py-5">
+                <i class="bi bi-journal-text fs-1 d-block mb-2"></i>
+                暂无分析报告，请先生成
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+{% if pagination.pages > 1 %}
+<nav>
+    <ul class="pagination justify-content-center">
+        <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('reports.index', page=pagination.prev_num, report_type=current_type) }}">上一页</a>
+        </li>
+        {% for page_num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+            {% if page_num %}
+            <li class="page-item {% if page_num == pagination.page %}active{% endif %}">
+                <a class="page-link" href="{{ url_for('reports.index', page=page_num, report_type=current_type) }}">{{ page_num }}</a>
+            </li>
+            {% else %}
+            <li class="page-item disabled"><span class="page-link">...</span></li>
+            {% endif %}
+        {% endfor %}
+        <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('reports.index', page=pagination.next_num, report_type=current_type) }}">下一页</a>
+        </li>
+    </ul>
+</nav>
+{% endif %}
+{% endblock %}

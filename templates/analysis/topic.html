@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}主题分析 - 校园舆情监测平台{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h3><i class="bi bi-tags"></i> 主题分析</h3>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">主题分布统计</h5>
+            </div>
+            <div class="card-body">
+                <div id="topicDistributionChart" style="height: 400px;"></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">主题占比</h5>
+            </div>
+            <div class="card-body">
+                <div id="topicPieChart" style="height: 400px;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 各主题详情 -->
+{% for item in topic_sentiment %}
+<div class="card mb-3">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="card-title mb-0">
+            <i class="bi bi-tag"></i> {{ item.topic }}
+            <span class="badge bg-secondary ms-2">{{ item.total }} 条</span>
+        </h5>
+        <div>
+            <span class="text-success me-2"><i class="bi bi-emoji-smile"></i> {{ item.positive }}</span>
+            <span class="text-danger me-2"><i class="bi bi-emoji-frown"></i> {{ item.negative }}</span>
+            <span class="text-warning"><i class="bi bi-emoji-neutral"></i> {{ item.neutral }}</span>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="progress mb-3" style="height: 30px;">
+            <div class="progress-bar bg-success" style="width: {{ item.positive/item.total*100 if item.total > 0 else 0 }}%">
+                {{ "%.1f"|format(item.positive/item.total*100) if item.total > 0 else 0 }}%
+            </div>
+            <div class="progress-bar bg-danger" style="width: {{ item.negative/item.total*100 if item.total > 0 else 0 }}%">
+                {{ "%.1f"|format(item.negative/item.total*100) if item.total > 0 else 0 }}%
+            </div>
+            <div class="progress-bar bg-warning" style="width: {{ item.neutral/item.total*100 if item.total > 0 else 0 }}%"></div>
+        </div>
+
+        {% set topic_hot = hot_posts|selectattr('topic', 'equalto', item.topic)|first %}
+        {% if topic_hot and topic_hot.posts %}
+        <h6 class="text-muted mb-2">热门帖子</h6>
+        <div class="list-group list-group-flush">
+            {% for p in topic_hot.posts %}
+            <a href="{{ url_for('posts.detail', post_id=p.id) }}" class="list-group-item list-group-item-action d-flex justify-content-between">
+                <span>{{ p.title[:40] }}{% if p.title|length > 40 %}...{% endif %}</span>
+                <small class="text-muted">
+                    <i class="bi bi-heart"></i> {{ p.likes }}
+                    <i class="bi bi-chat ms-1"></i> {{ p.comments }}
+                </small>
+            </a>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endfor %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// 主题分布柱状图
+var distChart = echarts.init(document.getElementById('topicDistributionChart'));
+distChart.setOption({
+    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+    legend: { data: ['正面', '负面', '中性'], bottom: 0 },
+    grid: { left: '3%', right: '4%', bottom: '25%', containLabel: true },
+    xAxis: { type: 'category', data: {{ topic_sentiment|map(attribute='topic')|list|tojson }} },
+    yAxis: { type: 'value', minInterval: 1 },
+    series: [
+        {
+            name: '正面', type: 'bar', stack: 'total',
+            data: {{ topic_sentiment|map(attribute='positive')|list|tojson }},
+            itemStyle: { color: '#28a745' }
+        },
+        {
+            name: '负面', type: 'bar', stack: 'total',
+            data: {{ topic_sentiment|map(attribute='negative')|list|tojson }},
+            itemStyle: { color: '#dc3545' }
+        },
+        {
+            name: '中性', type: 'bar', stack: 'total',
+            data: {{ topic_sentiment|map(attribute='neutral')|list|tojson }},
+            itemStyle: { color: '#ffc107' }
+        }
+    ]
+});
+
+// 主题占比饼图
+var pieChart = echarts.init(document.getElementById('topicPieChart'));
+pieChart.setOption({
+    tooltip: { trigger: 'item', formatter: '{b}: {c}条 ({d}%)' },
+    legend: { bottom: 0, type: 'scroll' },
+    series: [{
+        type: 'pie',
+        radius: ['35%', '65%'],
+        center: ['50%', '40%'],
+        label: { show: true, formatter: '{b}\n{d}%', fontSize: 11 },
+        data: [
+            {% for item in topic_sentiment %}
+            { value: {{ item.total }}, name: '{{ item.topic }}' },
+            {% endfor %}
+        ]
+    }]
+});
+
+window.addEventListener('resize', function() {
+    distChart.resize();
+    pieChart.resize();
+});
+</script>
+{% endblock %}

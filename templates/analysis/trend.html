@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}趋势分析 - 校园舆情监测平台{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h3><i class="bi bi-graph-up"></i> 趋势分析</h3>
+    <div class="btn-group">
+        <a href="{{ url_for('analysis.trend', days=7) }}" class="btn btn-sm {% if days == 7 %}btn-primary{% else %}btn-outline-primary{% endif %}">7天</a>
+        <a href="{{ url_for('analysis.trend', days=14) }}" class="btn btn-sm {% if days == 14 %}btn-primary{% else %}btn-outline-primary{% endif %}">14天</a>
+        <a href="{{ url_for('analysis.trend', days=30) }}" class="btn btn-sm {% if days == 30 %}btn-primary{% else %}btn-outline-primary{% endif %}">30天</a>
+        <a href="{{ url_for('analysis.trend', days=90) }}" class="btn btn-sm {% if days == 90 %}btn-primary{% else %}btn-outline-primary{% endif %}">90天</a>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">每日舆情数量趋势</h5>
+            </div>
+            <div class="card-body">
+                <div id="dailyTrendChart" style="height: 400px;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">情感分类趋势</h5>
+            </div>
+            <div class="card-body">
+                <div id="sentimentTrendChart" style="height: 400px;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">近12周舆情趋势</h5>
+            </div>
+            <div class="card-body">
+                <div id="weeklyTrendChart" style="height: 350px;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// 每日趋势图
+var dailyChart = echarts.init(document.getElementById('dailyTrendChart'));
+dailyChart.setOption({
+    tooltip: { trigger: 'axis' },
+    legend: { data: ['总量', '正面', '负面', '中性'], bottom: 0 },
+    grid: { left: '3%', right: '4%', bottom: '20%', containLabel: true },
+    xAxis: {
+        type: 'category',
+        data: {{ daily_trend|map(attribute='date')|list|tojson }},
+        axisLabel: { rotate: 45, fontSize: 10 }
+    },
+    yAxis: { type: 'value', minInterval: 1 },
+    series: [
+        {
+            name: '总量', type: 'line', smooth: true,
+            data: {{ daily_trend|map(attribute='total')|list|tojson }},
+            lineStyle: { color: '#0d6efd', width: 2 },
+            itemStyle: { color: '#0d6efd' }
+        },
+        {
+            name: '正面', type: 'line', smooth: true,
+            data: {{ daily_trend|map(attribute='positive')|list|tojson }},
+            lineStyle: { color: '#28a745', width: 2 },
+            itemStyle: { color: '#28a745' }
+        },
+        {
+            name: '负面', type: 'line', smooth: true,
+            data: {{ daily_trend|map(attribute='negative')|list|tojson }},
+            lineStyle: { color: '#dc3545', width: 2 },
+            itemStyle: { color: '#dc3545' }
+        },
+        {
+            name: '中性', type: 'line', smooth: true,
+            data: {{ daily_trend|map(attribute='neutral')|list|tojson }},
+            lineStyle: { color: '#ffc107', width: 2 },
+            itemStyle: { color: '#ffc107' }
+        }
+    ]
+});
+
+// 情感分类趋势堆叠图
+var sentimentChart = echarts.init(document.getElementById('sentimentTrendChart'));
+sentimentChart.setOption({
+    tooltip: { trigger: 'axis' },
+    legend: { data: ['正面', '负面', '中性'], bottom: 0 },
+    grid: { left: '3%', right: '4%', bottom: '20%', containLabel: true },
+    xAxis: {
+        type: 'category',
+        data: {{ daily_trend|map(attribute='date')|list|tojson }},
+        axisLabel: { rotate: 45, fontSize: 10 }
+    },
+    yAxis: { type: 'value', minInterval: 1 },
+    series: [
+        {
+            name: '正面', type: 'bar', stack: 'total',
+            data: {{ daily_trend|map(attribute='positive')|list|tojson }},
+            itemStyle: { color: '#28a745' }
+        },
+        {
+            name: '负面', type: 'bar', stack: 'total',
+            data: {{ daily_trend|map(attribute='negative')|list|tojson }},
+            itemStyle: { color: '#dc3545' }
+        },
+        {
+            name: '中性', type: 'bar', stack: 'total',
+            data: {{ daily_trend|map(attribute='neutral')|list|tojson }},
+            itemStyle: { color: '#ffc107' }
+        }
+    ]
+});
+
+// 每周趋势图
+var weeklyChart = echarts.init(document.getElementById('weeklyTrendChart'));
+weeklyChart.setOption({
+    tooltip: { trigger: 'axis' },
+    grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+    xAxis: {
+        type: 'category',
+        data: {{ weekly_trend|map(attribute='week')|list|tojson }},
+        axisLabel: { rotate: 45, fontSize: 10 }
+    },
+    yAxis: { type: 'value', minInterval: 1 },
+    series: [{
+        type: 'bar',
+        data: {{ weekly_trend|map(attribute='count')|list|tojson }},
+        itemStyle: {
+            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                { offset: 0, color: '#0d6efd' },
+                { offset: 1, color: '#6610f2' }
+            ])
+        },
+        barWidth: '60%'
+    }]
+});
+
+window.addEventListener('resize', function() {
+    dailyChart.resize();
+    sentimentChart.resize();
+    weeklyChart.resize();
+});
+</script>
+{% endblock %}

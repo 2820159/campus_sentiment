@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block title %}情感分析 - 校园舆情监测平台{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h3><i class="bi bi-emoji-smile"></i> 情感分析</h3>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">总体情感分布</h5>
+            </div>
+            <div class="card-body">
+                <div id="overallSentimentChart" style="height: 350px;"></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">情感占比统计</h5>
+            </div>
+            <div class="card-body">
+                {% set total = sentiment_data.positive + sentiment_data.negative + sentiment_data.neutral %}
+                <div class="mb-3">
+                    <label class="form-label d-flex justify-content-between">
+                        <span><i class="bi bi-emoji-smile text-success"></i> 正面</span>
+                        <span>{{ sentiment_data.positive }} 条 ({{ "%.1f"|format(sentiment_data.positive/total*100) if total > 0 else 0 }}%)</span>
+                    </label>
+                    <div class="progress" style="height: 25px;">
+                        <div class="progress-bar bg-success" style="width: {{ sentiment_data.positive/total*100 if total > 0 else 0 }}%">
+                            {{ "%.1f"|format(sentiment_data.positive/total*100) if total > 0 else 0 }}%
+                        </div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label d-flex justify-content-between">
+                        <span><i class="bi bi-emoji-frown text-danger"></i> 负面</span>
+                        <span>{{ sentiment_data.negative }} 条 ({{ "%.1f"|format(sentiment_data.negative/total*100) if total > 0 else 0 }}%)</span>
+                    </label>
+                    <div class="progress" style="height: 25px;">
+                        <div class="progress-bar bg-danger" style="width: {{ sentiment_data.negative/total*100 if total > 0 else 0 }}%">
+                            {{ "%.1f"|format(sentiment_data.negative/total*100) if total > 0 else 0 }}%
+                        </div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label d-flex justify-content-between">
+                        <span><i class="bi bi-emoji-neutral text-warning"></i> 中性</span>
+                        <span>{{ sentiment_data.neutral }} 条 ({{ "%.1f"|format(sentiment_data.neutral/total*100) if total > 0 else 0 }}%)</span>
+                    </label>
+                    <div class="progress" style="height: 25px;">
+                        <div class="progress-bar bg-warning" style="width: {{ sentiment_data.neutral/total*100 if total > 0 else 0 }}%">
+                            {{ "%.1f"|format(sentiment_data.neutral/total*100) if total > 0 else 0 }}%
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">各主题情感分布</h5>
+            </div>
+            <div class="card-body">
+                <div id="topicSentimentChart" style="height: 350px;"></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">各来源情感分布</h5>
+            </div>
+            <div class="card-body">
+                <div id="sourceSentimentChart" style="height: 350px;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// 总体情感分布饼图
+var overallChart = echarts.init(document.getElementById('overallSentimentChart'));
+overallChart.setOption({
+    tooltip: { trigger: 'item', formatter: '{b}: {c}条 ({d}%)' },
+    legend: { bottom: 0, data: ['正面', '负面', '中性'] },
+    series: [{
+        type: 'pie',
+        radius: ['40%', '70%'],
+        center: ['50%', '45%'],
+        itemStyle: { borderRadius: 10, borderColor: '#fff', borderWidth: 2 },
+        label: { show: true, formatter: '{b}\n{d}%' },
+        data: [
+            { value: {{ sentiment_data.positive }}, name: '正面', itemStyle: { color: '#28a745' } },
+            { value: {{ sentiment_data.negative }}, name: '负面', itemStyle: { color: '#dc3545' } },
+            { value: {{ sentiment_data.neutral }}, name: '中性', itemStyle: { color: '#ffc107' } }
+        ]
+    }]
+});
+
+// 各主题情感分布
+var topicChart = echarts.init(document.getElementById('topicSentimentChart'));
+topicChart.setOption({
+    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+    legend: { data: ['正面', '负面', '中性'], bottom: 0 },
+    grid: { left: '3%', right: '4%', bottom: '20%', containLabel: true },
+    xAxis: { type: 'category', data: {{ topic_sentiment|map(attribute='topic')|list|tojson }} },
+    yAxis: { type: 'value', minInterval: 1 },
+    series: [
+        {
+            name: '正面', type: 'bar', stack: 'total',
+            data: {{ topic_sentiment|map(attribute='positive')|list|tojson }},
+            itemStyle: { color: '#28a745' }
+        },
+        {
+            name: '负面', type: 'bar', stack: 'total',
+            data: {{ topic_sentiment|map(attribute='negative')|list|tojson }},
+            itemStyle: { color: '#dc3545' }
+        },
+        {
+            name: '中性', type: 'bar', stack: 'total',
+            data: {{ topic_sentiment|map(attribute='neutral')|list|tojson }},
+            itemStyle: { color: '#ffc107' }
+        }
+    ]
+});
+
+// 各来源情感分布
+var sourceChart = echarts.init(document.getElementById('sourceSentimentChart'));
+sourceChart.setOption({
+    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+    legend: { data: ['正面', '负面', '中性'], bottom: 0 },
+    grid: { left: '3%', right: '4%', bottom: '20%', containLabel: true },
+    xAxis: { type: 'category', data: {{ source_sentiment|map(attribute='source')|list|tojson }} },
+    yAxis: { type: 'value', minInterval: 1 },
+    series: [
+        {
+            name: '正面', type: 'bar', stack: 'total',
+            data: {{ source_sentiment|map(attribute='positive')|list|tojson }},
+            itemStyle: { color: '#28a745' }
+        },
+        {
+            name: '负面', type: 'bar', stack: 'total',
+            data: {{ source_sentiment|map(attribute='negative')|list|tojson }},
+            itemStyle: { color: '#dc3545' }
+        },
+        {
+            name: '中性', type: 'bar', stack: 'total',
+            data: {{ source_sentiment|map(attribute='neutral')|list|tojson }},
+            itemStyle: { color: '#ffc107' }
+        }
+    ]
+});
+
+window.addEventListener('resize', function() {
+    overallChart.resize();
+    topicChart.resize();
+    sourceChart.resize();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,272 @@
+{% extends "base.html" %}
+{% block title %}仪表盘 - 校园舆情监测平台{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h3><i class="bi bi-speedometer2"></i> 舆情监测仪表盘</h3>
+    <span class="text-muted">{{ now().strftime('%Y-%m-%d %H:%M') }}</span>
+</div>
+
+<!-- 统计卡片 -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">舆情总数</h6>
+                        <h2 class="mb-0">{{ total_posts }}</h2>
+                    </div>
+                    <i class="bi bi-file-text fs-1 opacity-50"></i>
+                </div>
+                <small>今日新增: {{ today_posts }}</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">正面舆情</h6>
+                        <h2 class="mb-0">{{ positive_count }}</h2>
+                    </div>
+                    <i class="bi bi-emoji-smile fs-1 opacity-50"></i>
+                </div>
+                <small>占比 {{ "%.1f"|format(positive_count/total_posts*100) if total_posts > 0 else 0 }}%</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">待处理预警</h6>
+                        <h2 class="mb-0">{{ pending_alerts }}</h2>
+                    </div>
+                    <i class="bi bi-exclamation-triangle fs-1 opacity-50"></i>
+                </div>
+                <small>预警总数: {{ total_alerts }}</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">负面舆情</h6>
+                        <h2 class="mb-0">{{ negative_count }}</h2>
+                    </div>
+                    <i class="bi bi-emoji-frown fs-1 opacity-50"></i>
+                </div>
+                <small>占比 {{ "%.1f"|format(negative_count/total_posts*100) if total_posts > 0 else 0 }}%</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <!-- 情感分布图 -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0"><i class="bi bi-pie-chart"></i> 情感分布</h5>
+            </div>
+            <div class="card-body">
+                <div id="sentimentChart" style="height: 300px;"></div>
+            </div>
+        </div>
+    </div>
+    <!-- 舆情趋势图 -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0"><i class="bi bi-graph-up"></i> 近7天舆情趋势</h5>
+            </div>
+            <div class="card-body">
+                <div id="trendChart" style="height: 300px;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <!-- 主题分布 -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0"><i class="bi bi-tags"></i> 主题分布</h5>
+            </div>
+            <div class="card-body">
+                <div id="topicChart" style="height: 300px;"></div>
+            </div>
+        </div>
+    </div>
+    <!-- 来源分布 -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0"><i class="bi bi-globe"></i> 来源分布</h5>
+            </div>
+            <div class="card-body">
+                <div id="sourceChart" style="height: 300px;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 最近预警 -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="card-title mb-0"><i class="bi bi-exclamation-triangle"></i> 最新预警</h5>
+        <a href="{{ url_for('alerts.index') }}" class="btn btn-sm btn-outline-primary">查看全部</a>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>关键词</th>
+                        <th>级别</th>
+                        <th>预警时间</th>
+                        <th>状态</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for alert in recent_alerts %}
+                    <tr>
+                        <td>{{ alert.keyword }}</td>
+                        <td>
+                            {% if alert.level == 'danger' %}
+                            <span class="badge bg-danger">高危</span>
+                            {% elif alert.level == 'warning' %}
+                            <span class="badge bg-warning">警告</span>
+                            {% else %}
+                            <span class="badge bg-info">提示</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ alert.alert_time.strftime('%m-%d %H:%M') }}</td>
+                        <td>
+                            {% if alert.status == 'pending' %}
+                            <span class="badge bg-warning">待处理</span>
+                            {% elif alert.status == 'handling' %}
+                            <span class="badge bg-primary">处理中</span>
+                            {% else %}
+                            <span class="badge bg-success">已解决</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4" class="text-center text-muted py-3">暂无预警记录</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// 情感分布饼图
+var sentimentChart = echarts.init(document.getElementById('sentimentChart'));
+sentimentChart.setOption({
+    tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
+    legend: {
+        bottom: 0,
+        data: ['正面', '负面', '中性']
+    },
+    series: [{
+        type: 'pie',
+        radius: ['40%', '70%'],
+        center: ['50%', '45%'],
+        avoidLabelOverlap: false,
+        itemStyle: { borderRadius: 10, borderColor: '#fff', borderWidth: 2 },
+        label: { show: false },
+        emphasis: {
+            label: { show: true, fontSize: '16', fontWeight: 'bold' }
+        },
+        data: [
+            { value: {{ positive_count }}, name: '正面', itemStyle: { color: '#28a745' } },
+            { value: {{ negative_count }}, name: '负面', itemStyle: { color: '#dc3545' } },
+            { value: {{ neutral_count }}, name: '中性', itemStyle: { color: '#ffc107' } }
+        ]
+    }]
+});
+
+// 舆情趋势折线图
+var trendChart = echarts.init(document.getElementById('trendChart'));
+trendChart.setOption({
+    tooltip: { trigger: 'axis' },
+    xAxis: {
+        type: 'category',
+        data: {{ trend_data|map(attribute='date')|list|tojson }},
+        axisLabel: { rotate: 45 }
+    },
+    yAxis: { type: 'value', minInterval: 1 },
+    series: [{
+        data: {{ trend_data|map(attribute='count')|list|tojson }},
+        type: 'line',
+        smooth: true,
+        lineStyle: { color: '#0d6efd', width: 3 },
+        areaStyle: { color: 'rgba(13,110,253,0.1)' },
+        itemStyle: { color: '#0d6efd' }
+    }]
+});
+
+// 主题分布柱状图
+var topicChart = echarts.init(document.getElementById('topicChart'));
+topicChart.setOption({
+    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+    grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+    xAxis: { type: 'value', minInterval: 1 },
+    yAxis: {
+        type: 'category',
+        data: {{ topics|map(attribute='topic')|list|tojson }},
+        axisLabel: { fontSize: 11 }
+    },
+    series: [{
+        type: 'bar',
+        data: [
+            {% for t in topics %}
+            { value: {{ t.count }}, itemStyle: { color: '#0d6efd' } },
+            {% endfor %}
+        ],
+        barWidth: '60%'
+    }]
+});
+
+// 来源分布饼图
+var sourceChart = echarts.init(document.getElementById('sourceChart'));
+sourceChart.setOption({
+    tooltip: { trigger: 'item', formatter: '{b}: {c}条' },
+    legend: {
+        bottom: 0,
+        type: 'scroll',
+        data: {{ sources|map(attribute='source')|list|tojson }}
+    },
+    series: [{
+        type: 'pie',
+        radius: ['35%', '65%'],
+        center: ['50%', '40%'],
+        data: [
+            {% for s in sources %}
+            { value: {{ s.count }}, name: '{{ s.source }}' },
+            {% endfor %}
+        ]
+    }]
+});
+
+// 窗口自适应
+window.addEventListener('resize', function() {
+    sentimentChart.resize();
+    trendChart.resize();
+    topicChart.resize();
+    sourceChart.resize();
+});
+</script>
+{% endblock %}

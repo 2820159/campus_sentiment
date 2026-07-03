@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}数据采集 - 校园舆情监测平台{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h3><i class="bi bi-cloud-download"></i> 数据采集</h3>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0"><i class="bi bi-info-circle"></i> 采集说明</h5>
+            </div>
+            <div class="card-body">
+                <h6>数据来源</h6>
+                <p class="text-muted">系统内置了模拟数据采集器，可从以下平台采集校园舆情数据：</p>
+                <ul class="list-group list-group-flush mb-3">
+                    <li class="list-group-item"><i class="bi bi-chat"></i> 校园BBS</li>
+                    <li class="list-group-item"><i class="bi bi-megaphone"></i> 学校官微</li>
+                    <li class="list-group-item"><i class="bi bi-chat-dots"></i> 微信群</li>
+                    <li class="list-group-item"><i class="bi bi-people"></i> 校园论坛</li>
+                    <li class="list-group-item"><i class="bi bi-people-fill"></i> 学生圈</li>
+                    <li class="list-group-item"><i class="bi bi-chat-square"></i> 班级群</li>
+                    <li class="list-group-item"><i class="bi bi-journal"></i> 教务系统留言</li>
+                </ul>
+                <div class="alert alert-info">
+                    <i class="bi bi-lightbulb"></i> 
+                    系统模拟了20条覆盖校园安全、教学管理、学生生活等各主题的舆情数据，
+                    点击下方按钮即可自动采集并进行情感分析和关键词预警。
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0"><i class="bi bi-bar-chart"></i> 采集统计</h5>
+            </div>
+            <div class="card-body">
+                <div class="text-center mb-4">
+                    <div class="display-1 text-primary">{{ total_posts }}</div>
+                    <p class="text-muted">当前数据库中的舆情数据总量</p>
+                </div>
+                <div class="d-flex justify-content-around">
+                    <div class="text-center">
+                        <h5 class="text-muted">可采集</h5>
+                        <h3>{{ mock_count }} 条</h3>
+                    </div>
+                    <div class="text-center">
+                        <h5 class="text-muted">已采集</h5>
+                        <h3>{{ total_posts }} 条</h3>
+                    </div>
+                    <div class="text-center">
+                        <h5 class="text-muted">待采集</h5>
+                        <h3>{{ mock_count - total_posts if mock_count > total_posts else 0 }} 条</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0"><i class="bi bi-gear"></i> 采集操作</h5>
+            </div>
+            <div class="card-body text-center">
+                {% if current_user.is_analyst %}
+                <form method="POST" action="{{ url_for('crawl.run') }}">
+                    <button type="submit" class="btn btn-primary btn-lg w-100 mb-3">
+                        <i class="bi bi-cloud-download"></i> 开始数据采集
+                    </button>
+                </form>
+                <p class="text-muted small">
+                    <i class="bi bi-info-circle"></i>
+                    点击后系统将自动采集数据并进行情感分析、关键词提取、主题分类和预警判断。
+                </p>
+                {% else %}
+                <div class="alert alert-warning">
+                    <i class="bi bi-exclamation-triangle"></i>
+                    您没有数据采集的权限，请联系管理员
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

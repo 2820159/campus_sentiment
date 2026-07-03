@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}预警管理 - 校园舆情监测平台{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h3><i class="bi bi-exclamation-triangle"></i> 预警管理</h3>
+</div>
+
+<!-- 统计卡片 -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <h6>待处理</h6>
+                <h2 class="mb-0">{{ total_pending }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <h6>处理中</h6>
+                <h2 class="mb-0">{{ total_handling }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <h6>已解决</h6>
+                <h2 class="mb-0">{{ total_resolved }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-danger text-white">
+            <div class="card-body">
+                <h6>高危待处理</h6>
+                <h2 class="mb-0">{{ danger_count }}</h2>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 筛选 -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label">状态</label>
+                <select name="status" class="form-select" onchange="this.form.submit()">
+                    <option value="">全部</option>
+                    <option value="pending" {% if current_filters.status == 'pending' %}selected{% endif %}>待处理</option>
+                    <option value="handling" {% if current_filters.status == 'handling' %}selected{% endif %}>处理中</option>
+                    <option value="resolved" {% if current_filters.status == 'resolved' %}selected{% endif %}>已解决</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">级别</label>
+                <select name="level" class="form-select" onchange="this.form.submit()">
+                    <option value="">全部</option>
+                    <option value="danger" {% if current_filters.level == 'danger' %}selected{% endif %}>高危</option>
+                    <option value="warning" {% if current_filters.level == 'warning' %}selected{% endif %}>警告</option>
+                    <option value="notice" {% if current_filters.level == 'notice' %}selected{% endif %}>提示</option>
+                </select>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 预警列表 -->
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>关键词</th>
+                        <th>级别</th>
+                        <th>预警时间</th>
+                        <th>状态</th>
+                        <th>处理人</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for alert in alerts %}
+                    <tr class="{% if alert.level == 'danger' and alert.status == 'pending' %}table-danger{% endif %}">
+                        <td><strong>{{ alert.keyword }}</strong></td>
+                        <td>
+                            {% if alert.level == 'danger' %}
+                            <span class="badge bg-danger">高危</span>
+                            {% elif alert.level == 'warning' %}
+                            <span class="badge bg-warning text-dark">警告</span>
+                            {% else %}
+                            <span class="badge bg-info">提示</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ alert.alert_time.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>
+                            {% if alert.status == 'pending' %}
+                            <span class="badge bg-warning">待处理</span>
+                            {% elif alert.status == 'handling' %}
+                            <span class="badge bg-primary">处理中</span>
+                            {% else %}
+                            <span class="badge bg-success">已解决</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ alert.handler_id or '-' }}</td>
+                        <td>
+                            <a href="{{ url_for('alerts.detail', alert_id=alert.id) }}" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-eye"></i> 查看
+                            </a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-5">
+                            <i class="bi bi-check-circle fs-1 d-block mb-2"></i>
+                            暂无预警记录
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% if pagination.pages > 1 %}
+    <div class="card-footer">
+        <nav>
+            <ul class="pagination justify-content-center mb-0">
+                <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+                    <a class="page-link" href="{{ url_for('alerts.index', page=pagination.prev_num, **current_filters) }}">上一页</a>
+                </li>
+                {% for page_num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                    {% if page_num %}
+                    <li class="page-item {% if page_num == pagination.page %}active{% endif %}">
+                        <a class="page-link" href="{{ url_for('alerts.index', page=page_num, **current_filters) }}">{{ page_num }}</a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled"><span class="page-link">...</span></li>
+                    {% endif %}
+                {% endfor %}
+                <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+                    <a class="page-link" href="{{ url_for('alerts.index', page=pagination.next_num, **current_filters) }}">下一页</a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

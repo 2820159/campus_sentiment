@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}报告详情 - 校园舆情监测平台{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+    <a href="{{ url_for('reports.index') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> 返回报告列表
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <div>
+            <h5 class="card-title mb-0">{{ report.title }}</h5>
+        </div>
+        <div>
+            <span class="badge bg-primary me-2">{{ report.get_type_label() }}</span>
+            <small class="text-muted">{{ report.created_at.strftime('%Y-%m-%d %H:%M') }}</small>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="text-center p-3 bg-light rounded">
+                    <h6 class="text-muted">数据总量</h6>
+                    <h3>{{ report.total_posts }}</h3>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="text-center p-3 bg-light rounded">
+                    <h6 class="text-success">正面比例</h6>
+                    <h3 class="text-success">{{ report.positive_rate }}%</h3>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="text-center p-3 bg-light rounded">
+                    <h6 class="text-danger">负面比例</h6>
+                    <h3 class="text-danger">{{ report.negative_rate }}%</h3>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="text-center p-3 bg-light rounded">
+                    <h6 class="text-warning">中性比例</h6>
+                    <h3 class="text-warning">{{ report.neutral_rate }}%</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <div id="reportSentimentChart" style="height: 300px;"></div>
+            </div>
+            <div class="col-md-6">
+                <div class="progress-stats">
+                    <h6>情感分布</h6>
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>正面</span>
+                            <span>{{ report.positive_rate }}%</span>
+                        </div>
+                        <div class="progress" style="height: 20px;">
+                            <div class="progress-bar bg-success" style="width: {{ report.positive_rate }}%"></div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>负面</span>
+                            <span>{{ report.negative_rate }}%</span>
+                        </div>
+                        <div class="progress" style="height: 20px;">
+                            <div class="progress-bar bg-danger" style="width: {{ report.negative_rate }}%"></div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>中性</span>
+                            <span>{{ report.neutral_rate }}%</span>
+                        </div>
+                        <div class="progress" style="height: 20px;">
+                            <div class="progress-bar bg-warning" style="width: {{ report.neutral_rate }}%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <hr>
+        <div class="report-content">
+            {{ report.content|safe }}
+        </div>
+    </div>
+    <div class="card-footer text-muted">
+        <small>统计周期: {{ report.start_date }} ~ {{ report.end_date }}</small>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+var reportChart = echarts.init(document.getElementById('reportSentimentChart'));
+reportChart.setOption({
+    tooltip: { trigger: 'item', formatter: '{b}: {d}%' },
+    legend: { bottom: 0, data: ['正面', '负面', '中性'] },
+    series: [{
+        type: 'pie',
+        radius: ['40%', '70%'],
+        center: ['50%', '45%'],
+        label: { show: true, formatter: '{d}%' },
+        data: [
+            { value: {{ report.positive_rate }}, name: '正面', itemStyle: { color: '#28a745' } },
+            { value: {{ report.negative_rate }}, name: '负面', itemStyle: { color: '#dc3545' } },
+            { value: {{ report.neutral_rate }}, name: '中性', itemStyle: { color: '#ffc107' } }
+        ]
+    }]
+});
+window.addEventListener('resize', function() { reportChart.resize(); });
+</script>
+{% endblock %}
